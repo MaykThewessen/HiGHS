@@ -126,6 +126,15 @@ struct HighsInfoStruct {
   double max_complementarity_violation;
   double primal_dual_objective_error;
   double primal_dual_integral;
+  double ipm_analyse_time;
+  double ipm_factor_time;
+  double ipm_solve_time;
+  double ipm_matrix_time;
+  double ipm_residual_time;
+  double ipm_omega_time;
+  double ipm_structure_time;
+  HighsInt ipm_factor_count;
+  HighsInt ipm_solve_count;
 };
 
 class HighsInfo : public HighsInfoStruct {
@@ -368,6 +377,61 @@ class HighsInfo : public HighsInfoStruct {
         new InfoRecordDouble("primal_dual_integral", "Primal-dual integral",
                              advanced, &primal_dual_integral, 0);
     records.push_back(record_double);
+
+    record_double =
+        new InfoRecordDouble("ipm_analyse_time",
+                             "Time for IPM symbolic analysis (ordering, "
+                             "elimination tree, supernodes)",
+                             advanced, &ipm_analyse_time, 0);
+    records.push_back(record_double);
+
+    record_double =
+        new InfoRecordDouble("ipm_factor_time",
+                             "Time for IPM numerical factorisation",
+                             advanced, &ipm_factor_time, 0);
+    records.push_back(record_double);
+
+    record_double =
+        new InfoRecordDouble("ipm_solve_time",
+                             "Time for IPM triangular solves",
+                             advanced, &ipm_solve_time, 0);
+    records.push_back(record_double);
+
+    record_double =
+        new InfoRecordDouble("ipm_matrix_time",
+                             "Time for IPM matrix assembly before factorisation",
+                             advanced, &ipm_matrix_time, 0);
+    records.push_back(record_double);
+
+    record_double =
+        new InfoRecordDouble("ipm_residual_time",
+                             "Time for IPM residual computation",
+                             advanced, &ipm_residual_time, 0);
+    records.push_back(record_double);
+
+    record_double =
+        new InfoRecordDouble("ipm_omega_time",
+                             "Time for IPM omega (scaling weight) computation",
+                             advanced, &ipm_omega_time, 0);
+    records.push_back(record_double);
+
+    record_double =
+        new InfoRecordDouble("ipm_structure_time",
+                             "Time for IPM sparsity structure detection",
+                             advanced, &ipm_structure_time, 0);
+    records.push_back(record_double);
+
+    record_int =
+        new InfoRecordInt("ipm_factor_count",
+                          "Number of IPM factorisations performed",
+                          advanced, &ipm_factor_count, 0);
+    records.push_back(record_int);
+
+    record_int =
+        new InfoRecordInt("ipm_solve_count",
+                          "Number of IPM triangular solves performed",
+                          advanced, &ipm_solve_count, 0);
+    records.push_back(record_int);
   }
 
  public:

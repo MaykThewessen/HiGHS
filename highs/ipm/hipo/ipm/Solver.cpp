@@ -52,6 +52,7 @@ void Solver::setOptions(const HighsOptions& highs_options) {
   options_.nla = highs_options.hipo_system;
   options_.ordering = highs_options.hipo_ordering;
   options_.block_size = highs_options.hipo_block_size;
+  options_.reuse_symbolic = highs_options.hipo_reuse_symbolic;
 
   options_orig_ = options_;
   Hoptions_ = highs_options;
@@ -135,10 +136,34 @@ bool Solver::initialise() {
   // initialise linear solver
   LS_.reset(
       new FactorHiGHSSolver(options_, model_, regul_, info_, it_->data, logH_));
+
+  // If reuse_symbolic is enabled and we have a cached symbolic factorization,
+  // transfer it to the new solver to skip the expensive analyse phase.
+  if (options_.reuse_symbolic && cached_symbolic_valid_) {
+    { std::stringstream ss;
+      ss << "Transferring cached symbolic (nla=" << cached_nla_ << ")\n";
+      logH_.printDevInfo(ss); }
+    static_cast<FactorHiGHSSolver*>(LS_.get())
+        ->adoptSymbolic(std::move(cached_symbolic_), true, cached_nla_,
+                        cached_ordering_AS_, cached_ordering_NE_);
+    cached_symbolic_valid_ = false;
+  }
+
   if (Int status = LS_->setup()) {
     info_.status = (Status)status;
     return true;
   }
+
+  // Cache the symbolic factorization for potential reuse in subsequent solves
+  if (options_.reuse_symbolic) {
+    auto* fh = static_cast<FactorHiGHSSolver*>(LS_.get());
+    cached_symbolic_ = fh->copySymbolic();
+    cached_symbolic_valid_ = fh->isSymbolicValid();
+    cached_nla_ = options_.nla;
+    cached_ordering_AS_ = fh->getOrderingAS();
+    cached_ordering_NE_ = fh->getOrderingNE();
+  }
+
   LS_->clear();
 
   it_->data.append();

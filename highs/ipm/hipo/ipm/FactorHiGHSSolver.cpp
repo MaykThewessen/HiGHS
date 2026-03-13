@@ -504,7 +504,7 @@ Int FactorHiGHSSolver::chooseNla() {
     // Total number of operations, given by dense flops and sparse indexing
     // operations, weighted with an empirical factor
     double ops_NE = symb_NE.flops() + symb_NE.spops() * kSpopsWeight;
-    double ops_AS = symb_AS.flops() + symb_AS.spops() + kSpopsWeight;
+    double ops_AS = symb_AS.flops() + symb_AS.spops() * kSpopsWeight;
 
     // Average size of supernodes
     double sn_size_NE = (double)symb_NE.size() / symb_NE.sn();
@@ -727,6 +727,27 @@ Int FactorHiGHSSolver::chooseOrdering(const std::vector<Int>& rows,
 Int FactorHiGHSSolver::setNla() {
   std::stringstream log_stream;
 
+  // If reuse_symbolic is enabled and symbolic factorization is still valid,
+  // skip the ordering and symbolic analysis (which depend only on sparsity
+  // pattern, not numerical values). We still need to build the matrix structure
+  // arrays since they are used during numerical factorization.
+  if (options_.reuse_symbolic && symbolic_valid_) {
+    log_.printDevInfo("Reusing symbolic factorization\n");
+
+    // Build the structure arrays needed by factorAS/factorNE
+    if (options_.nla == kHipoAugmentedString) {
+      if (Int status = buildASstructure()) return status;
+      freeNEmemory();
+    } else if (options_.nla == kHipoNormalEqString) {
+      if (Int status = buildNEstructure()) return status;
+      freeASmemory();
+    } else {
+      assert(1 == 0);
+    }
+
+    return kStatusOk;
+  }
+
   if (options_.nla == kHipoNormalEqString && model_.nonSeparableQp()) {
     log_.printw("Normal equations not available for non-separable QP\n");
     options_.nla = kHighsChooseString;
@@ -759,6 +780,9 @@ Int FactorHiGHSSolver::setNla() {
 
   } else
     assert(1 == 0);
+
+  // Mark symbolic factorization as valid after successful analysis
+  symbolic_valid_ = true;
 
   if (log_.debug(1))
     log_stream << textline("Ordering:")
@@ -877,6 +901,22 @@ void FactorHiGHSSolver::freeNEmemory() {
   freeVector(ptrA_rw_);
   freeVector(idxA_rw_);
   freeVector(corr_A_);
+}
+
+void FactorHiGHSSolver::invalidateSymbolic() {
+  symbolic_valid_ = false;
+}
+
+void FactorHiGHSSolver::adoptSymbolic(Symbolic&& S, bool valid,
+                                      const std::string& nla,
+                                      const std::string& ordering_AS,
+                                      const std::string& ordering_NE) {
+  S_ = std::move(S);
+  symbolic_valid_ = valid;
+  ordering_AS_ = ordering_AS;
+  ordering_NE_ = ordering_NE;
+  // Also set the NLA choice so setNla() can skip analysis
+  options_.nla = nla;
 }
 
 }  // namespace hipo

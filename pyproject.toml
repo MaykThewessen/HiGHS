@@ -34,7 +34,6 @@ classifiers = [
 test = ["pytest", "numpy"]
 
 [tool.scikit-build]
-cmake.args = ["-DPYTHON_BUILD_SETUP=ON"]
 wheel.expand-macos-universal-tags = true
 
 # A list of packages to auto-copy into the wheel. If this is not set, it will
@@ -51,6 +50,7 @@ sdist.include = [
   "highs/highspy/__init__.pyi",
   "highs/highspy/_core/*.pyi",
   "tests/test_highspy.py",
+  "check/test_highspy_hipo.py",
   "Version.txt",
   "LICENSE",
   "README.md",
@@ -192,6 +192,10 @@ sdist.exclude = [
 # # The build directory. Defaults to a temporary directory, but can be set.
 # # build-dir = ""
 
+# Use cmake.define instead of cmake.args so users can override/add defines
+# via --config-settings=cmake.define.HIPO=ON for HiPO-enabled builds.
+[tool.scikit-build.cmake.define]
+PYTHON_BUILD_SETUP = "ON"
 
 [tool.pytest.ini_options]
 minversion = "6.0"

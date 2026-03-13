@@ -388,6 +388,7 @@ struct HighsOptionsStruct {
   std::string hipo_parallel_type;
   std::string hipo_ordering;
   HighsInt hipo_block_size;
+  bool hipo_reuse_symbolic;
 
   // Options for PDLP solver
   bool pdlp_scaling;
@@ -560,6 +561,7 @@ struct HighsOptionsStruct {
         hipo_parallel_type(""),
         hipo_ordering(""),
         hipo_block_size(0),
+        hipo_reuse_symbolic(false),
         pdlp_scaling(false),
         pdlp_iteration_limit(0),
         pdlp_e_restart_method(0),
@@ -1296,6 +1298,13 @@ class HighsOptions : public HighsOptionsStruct {
         "hipo_block_size", "Block size for dense linear algebra within HiPO",
         advanced, &hipo_block_size, 0, 128, kHighsIInf);
     records.push_back(record_int);
+
+    record_bool = new OptionRecordBool(
+        "hipo_reuse_symbolic",
+        "Reuse symbolic factorization across solves when sparsity pattern is "
+        "unchanged: Default = false",
+        advanced, &hipo_reuse_symbolic, false);
+    records.push_back(record_bool);
 
     record_bool = new OptionRecordBool(
         "pdlp_scaling", "Scaling for PDLP solver: Default = true", advanced,

@@ -12,6 +12,7 @@
 #include "ipm/IpxWrapper.h"
 
 #include <cassert>
+#include <mutex>
 
 #include "lp_data/HighsOptions.h"
 #include "lp_data/HighsSolution.h"
@@ -468,6 +469,31 @@ HighsStatus solveHipo(const HighsOptions& options, HighsTimer& timer,
   // ipx_lps.control_ elapsed time
   hipo.setIpxTimerOffset(timer.read());
 
+  // Persistent symbolic factorization cache for reuse across calls.
+  // The symbolic depends only on sparsity pattern (not values), so it can
+  // be safely reused when only RHS/bounds/costs change between solves.
+  // Protected by mutex for thread safety in case of concurrent solveHipo calls.
+  static std::mutex symbolic_cache_mutex;
+  static hipo::Symbolic cached_symbolic{};
+  static bool cached_symbolic_valid = false;
+  static std::string cached_nla{};
+  static std::string cached_ordering_AS{};
+  static std::string cached_ordering_NE{};
+  static HighsInt cached_num_row = 0;
+  static HighsInt cached_num_col = 0;
+  static HighsInt cached_num_nz = 0;
+
+  if (options.hipo_reuse_symbolic) {
+    std::lock_guard<std::mutex> lock(symbolic_cache_mutex);
+    if (cached_symbolic_valid &&
+        lp.num_row_ == cached_num_row &&
+        lp.num_col_ == cached_num_col &&
+        lp.a_matrix_.numNz() == cached_num_nz) {
+      hipo.setCachedSymbolic(cached_symbolic, cached_nla,
+                             cached_ordering_AS, cached_ordering_NE);
+    }
+  }
+
   if (options.kkt_tolerance != kDefaultKktTolerance) {
     highsLogUser(options.log_options, HighsLogType::kInfo,
                  "IpxWrapper: feasibility_tol = %g; optimality_tol = %g; "
@@ -496,6 +522,17 @@ HighsStatus solveHipo(const HighsOptions& options, HighsTimer& timer,
 
   hipo.solve();
 
+  // Cache symbolic factorization for potential reuse in next call
+  if (options.hipo_reuse_symbolic && hipo.hasCachedSymbolic()) {
+    std::lock_guard<std::mutex> lock(symbolic_cache_mutex);
+    hipo.extractCachedSymbolic(cached_symbolic, cached_nla,
+                                cached_ordering_AS, cached_ordering_NE);
+    cached_symbolic_valid = true;
+    cached_num_row = lp.num_row_;
+    cached_num_col = lp.num_col_;
+    cached_num_nz = lp.a_matrix_.numNz();
+  }
+
   // const bool report_solve_data =
   //    kHighsAnalysisLevelSolverSummaryData & options.highs_analysis_level;
 
@@ -515,6 +552,17 @@ HighsStatus solveHipo(const HighsOptions& options, HighsTimer& timer,
   highs_info.ipm_iteration_count +=
       hipo_info.ipm_iter + hipo_info.ipx_info.iter;
   highs_info.crossover_iteration_count += hipo_info.ipx_info.updates_crossover;
+
+  // Forward HiPO timing data to public info (use += to accumulate across multi-solve calls)
+  highs_info.ipm_analyse_time += hipo_info.analyse_NE_time + hipo_info.analyse_AS_time;
+  highs_info.ipm_factor_time += hipo_info.factor_time;
+  highs_info.ipm_solve_time += hipo_info.solve_time;
+  highs_info.ipm_matrix_time += hipo_info.matrix_time;
+  highs_info.ipm_residual_time += hipo_info.residual_time;
+  highs_info.ipm_omega_time += hipo_info.omega_time;
+  highs_info.ipm_structure_time += hipo_info.AS_structure_time + hipo_info.NE_structure_time;
+  highs_info.ipm_factor_count += hipo_info.factor_number;
+  highs_info.ipm_solve_count += hipo_info.solve_number;
 
   // Report hipo status
   const HighsStatus solve_return_status =

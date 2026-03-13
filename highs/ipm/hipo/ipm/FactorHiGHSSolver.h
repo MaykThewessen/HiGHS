@@ -19,6 +19,7 @@ class FactorHiGHSSolver : public LinearSolver {
 
   // symbolic factorisation
   Symbolic S_;
+  bool symbolic_valid_ = false;
 
   // normal equations data
   std::vector<Int> ptrNE_;
@@ -81,6 +82,21 @@ class FactorHiGHSSolver : public LinearSolver {
               std::vector<double>& lhs_y) override;
   Int setup() override;
   void clear() override;
+  void invalidateSymbolic();
+
+  // Transfer cached symbolic factorization from another solver instance.
+  // Used when reuse_symbolic is enabled to avoid recomputing the analyse phase.
+  void adoptSymbolic(Symbolic&& S, bool valid, const std::string& nla,
+                     const std::string& ordering_AS,
+                     const std::string& ordering_NE);
+
+  // Extract the current symbolic factorization state for transfer.
+  // Note: this copies S_ because the solver still needs it for the current
+  // solve. The copy is done once after setup, not on every iteration.
+  Symbolic copySymbolic() const { return S_; }
+  bool isSymbolicValid() const { return symbolic_valid_; }
+  const std::string& getOrderingAS() const { return ordering_AS_; }
+  const std::string& getOrderingNE() const { return ordering_NE_; }
   double flops() const override;
   double spops() const override;
   double nz() const override;

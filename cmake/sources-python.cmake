@@ -22,6 +22,17 @@ set(include_dirs_python
     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/highs/util>
     $<BUILD_INTERFACE:${HIGHS_BINARY_DIR}>)
 
+if(HIPO)
+  list(APPEND include_dirs_python
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/extern/amd>
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/extern/metis>
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/extern/rcm>
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/highs/ipm/hipo>
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/highs/ipm/hipo/auxiliary>
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/highs/ipm/hipo/factorhighs>
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/highs/ipm/hipo/ipm>)
+endif()
+
 set(cupdlp_sources_python
   highs/pdlp/cupdlp/cupdlp_cs.c
   highs/pdlp/cupdlp/cupdlp_linalg.c
@@ -134,7 +145,7 @@ set(ipx_sources_python
   highs/ipm/ipx/symbolic_invert.cc
   highs/ipm/ipx/timer.cc
   highs/ipm/ipx/utils.cc)
-  
+
   set(ipx_headers_python
   highs/ipm/ipx/basiclu_kernel.h
   highs/ipm/ipx/basiclu_wrapper.h
@@ -174,6 +185,166 @@ set(ipx_sources_python
   highs/ipm/ipx/symbolic_invert.h
   highs/ipm/ipx/timer.h
   highs/ipm/ipx/utils.h)
+
+# ---------------------------------------------------------------------------
+# HiPO sources for Python builds (conditional on -DHIPO=ON)
+# These mirror the source lists in sources.cmake but use paths relative to
+# PROJECT_SOURCE_DIR (the Python build does not add sources via subdirectory).
+# ---------------------------------------------------------------------------
+if(HIPO)
+
+set(hipo_sources_python
+    highs/ipm/hipo/ipm/Control.cpp
+    highs/ipm/hipo/ipm/CurtisReidScaling.cpp
+    highs/ipm/hipo/ipm/FactorHiGHSSolver.cpp
+    highs/ipm/hipo/ipm/IpmData.cpp
+    highs/ipm/hipo/ipm/Iterate.cpp
+    highs/ipm/hipo/ipm/LogHighs.cpp
+    highs/ipm/hipo/ipm/Model.cpp
+    highs/ipm/hipo/ipm/PreProcess.cpp
+    highs/ipm/hipo/ipm/Refine.cpp
+    highs/ipm/hipo/ipm/Solver.cpp)
+
+set(hipo_headers_python
+    highs/ipm/hipo/ipm/CurtisReidScaling.h
+    highs/ipm/hipo/ipm/IpmData.h
+    highs/ipm/hipo/ipm/FactorHiGHSSolver.h
+    highs/ipm/hipo/ipm/Parameters.h
+    highs/ipm/hipo/ipm/Control.h
+    highs/ipm/hipo/ipm/Info.h
+    highs/ipm/hipo/ipm/Iterate.h
+    highs/ipm/hipo/ipm/LinearSolver.h
+    highs/ipm/hipo/ipm/LogHighs.h
+    highs/ipm/hipo/ipm/Model.h
+    highs/ipm/hipo/ipm/Options.h
+    highs/ipm/hipo/ipm/PreProcess.h
+    highs/ipm/hipo/ipm/Solver.h
+    highs/ipm/hipo/ipm/Status.h)
+
+set(factor_highs_sources_python
+    highs/ipm/hipo/factorhighs/Analyse.cpp
+    highs/ipm/hipo/factorhighs/CallAndTimeBlas.cpp
+    highs/ipm/hipo/factorhighs/CliqueStack.cpp
+    highs/ipm/hipo/factorhighs/DataCollector.cpp
+    highs/ipm/hipo/factorhighs/DenseFactHybrid.cpp
+    highs/ipm/hipo/factorhighs/DenseFactKernel.cpp
+    highs/ipm/hipo/factorhighs/DgemmParallel.cpp
+    highs/ipm/hipo/factorhighs/FactorHiGHS.cpp
+    highs/ipm/hipo/factorhighs/Factorise.cpp
+    highs/ipm/hipo/factorhighs/FormatHandler.cpp
+    highs/ipm/hipo/factorhighs/HybridHybridFormatHandler.cpp
+    highs/ipm/hipo/factorhighs/HybridSolveHandler.cpp
+    highs/ipm/hipo/factorhighs/KrylovMethodsIpm.cpp
+    highs/ipm/hipo/factorhighs/Numeric.cpp
+    highs/ipm/hipo/factorhighs/SolveHandler.cpp
+    highs/ipm/hipo/factorhighs/Swaps.cpp
+    highs/ipm/hipo/factorhighs/Symbolic.cpp)
+
+set(factor_highs_headers_python
+    highs/ipm/hipo/factorhighs/Analyse.h
+    highs/ipm/hipo/factorhighs/CallAndTimeBlas.h
+    highs/ipm/hipo/factorhighs/CliqueStack.h
+    highs/ipm/hipo/factorhighs/DataCollector.h
+    highs/ipm/hipo/factorhighs/DenseFact.h
+    highs/ipm/hipo/factorhighs/DgemmParallel.h
+    highs/ipm/hipo/factorhighs/FactorHiGHS.h
+    highs/ipm/hipo/factorhighs/FactorHiGHSSettings.h
+    highs/ipm/hipo/factorhighs/Factorise.h
+    highs/ipm/hipo/factorhighs/FormatHandler.h
+    highs/ipm/hipo/factorhighs/HybridHybridFormatHandler.h
+    highs/ipm/hipo/factorhighs/HybridSolveHandler.h
+    highs/ipm/hipo/factorhighs/KrylovMethodsIpm.h
+    highs/ipm/hipo/factorhighs/Numeric.h
+    highs/ipm/hipo/factorhighs/ReturnValues.h
+    highs/ipm/hipo/factorhighs/SolveHandler.h
+    highs/ipm/hipo/factorhighs/Swaps.h
+    highs/ipm/hipo/factorhighs/Symbolic.h
+    highs/ipm/hipo/factorhighs/Timing.h)
+
+set(hipo_util_sources_python
+    highs/ipm/hipo/auxiliary/Auxiliary.cpp
+    highs/ipm/hipo/auxiliary/KrylovMethods.cpp
+    highs/ipm/hipo/auxiliary/Log.cpp
+    highs/ipm/hipo/auxiliary/VectorOperations.cpp)
+
+set(hipo_util_headers_python
+    highs/ipm/hipo/auxiliary/Auxiliary.h
+    highs/ipm/hipo/auxiliary/IntConfig.h
+    highs/ipm/hipo/auxiliary/KrylovMethods.h
+    highs/ipm/hipo/auxiliary/Log.h
+    highs/ipm/hipo/auxiliary/OrderingPrint.h
+    highs/ipm/hipo/auxiliary/mycblas.h
+    highs/ipm/hipo/auxiliary/VectorOperations.h)
+
+set(hipo_orderings_sources_python
+    extern/amd/amd_1.c
+    extern/amd/amd_2.c
+    extern/amd/amd_aat.c
+    extern/amd/amd_control.c
+    extern/amd/amd_defaults.c
+    extern/amd/amd_info.c
+    extern/amd/amd_order.c
+    extern/amd/amd_post_tree.c
+    extern/amd/amd_postorder.c
+    extern/amd/amd_preprocess.c
+    extern/amd/amd_valid.c
+    extern/amd/SuiteSparse_config.c
+    extern/metis/GKlib/error.c
+    extern/metis/GKlib/mcore.c
+    extern/metis/GKlib/memory.c
+    extern/metis/GKlib/random.c
+    extern/metis/libmetis/auxapi.c
+    extern/metis/libmetis/balance.c
+    extern/metis/libmetis/bucketsort.c
+    extern/metis/libmetis/coarsen.c
+    extern/metis/libmetis/compress.c
+    extern/metis/libmetis/contig.c
+    extern/metis/libmetis/fm.c
+    extern/metis/libmetis/gklib.c
+    extern/metis/libmetis/graph.c
+    extern/metis/libmetis/initpart.c
+    extern/metis/libmetis/mcutil.c
+    extern/metis/libmetis/mmd.c
+    extern/metis/libmetis/ometis.c
+    extern/metis/libmetis/options.c
+    extern/metis/libmetis/refine.c
+    extern/metis/libmetis/separator.c
+    extern/metis/libmetis/sfm.c
+    extern/metis/libmetis/srefine.c
+    extern/metis/libmetis/util.c
+    extern/metis/libmetis/wspace.c
+    extern/rcm/rcm.cpp)
+
+set(hipo_orderings_headers_python
+    extern/amd/amd_internal.h
+    extern/amd/amd.h
+    extern/amd/SuiteSparse_config.h
+    extern/metis/GKlib/gk_arch.h
+    extern/metis/GKlib/gk_defs.h
+    extern/metis/GKlib/gk_macros.h
+    extern/metis/GKlib/gk_mkblas.h
+    extern/metis/GKlib/gk_mkmemory.h
+    extern/metis/GKlib/gk_mkpqueue.h
+    extern/metis/GKlib/gk_mkrandom.h
+    extern/metis/GKlib/gk_mksort.h
+    extern/metis/GKlib/gk_ms_inttypes.h
+    extern/metis/GKlib/gk_ms_stat.h
+    extern/metis/GKlib/gk_ms_stdint.h
+    extern/metis/GKlib/gk_proto.h
+    extern/metis/GKlib/gk_struct.h
+    extern/metis/GKlib/gk_types.h
+    extern/metis/GKlib/GKlib.h
+    extern/metis/libmetis/defs.h
+    extern/metis/libmetis/gklib_defs.h
+    extern/metis/libmetis/macros.h
+    extern/metis/libmetis/metislib.h
+    extern/metis/libmetis/proto.h
+    extern/metis/libmetis/stdheaders.h
+    extern/metis/libmetis/struct.h
+    extern/metis/metis.h
+    extern/rcm/rcm.h)
+
+endif() # HIPO
 
 set(highs_sources_python
     highs/interfaces/highs_c_api.cpp

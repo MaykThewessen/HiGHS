@@ -68,7 +68,36 @@ class Solver {
 
   double start_time_;
 
+  // Cached symbolic factorization for reuse across solves (set externally
+  // by IpxWrapper, since hipo::Solver is created fresh each solve call)
+  Symbolic cached_symbolic_{};
+  bool cached_symbolic_valid_ = false;
+  std::string cached_nla_{};
+  std::string cached_ordering_AS_{};
+  std::string cached_ordering_NE_{};
+
  public:
+  // External symbolic cache management (used by IpxWrapper for cross-call reuse)
+  void setCachedSymbolic(const Symbolic& S, const std::string& nla,
+                         const std::string& ordering_AS,
+                         const std::string& ordering_NE) {
+    cached_symbolic_ = S;
+    cached_symbolic_valid_ = true;
+    cached_nla_ = nla;
+    cached_ordering_AS_ = ordering_AS;
+    cached_ordering_NE_ = ordering_NE;
+  }
+
+  bool hasCachedSymbolic() const { return cached_symbolic_valid_; }
+
+  void extractCachedSymbolic(Symbolic& S, std::string& nla,
+                             std::string& ordering_AS,
+                             std::string& ordering_NE) const {
+    S = cached_symbolic_;
+    nla = cached_nla_;
+    ordering_AS = cached_ordering_AS_;
+    ordering_NE = cached_ordering_NE_;
+  }
   // ===================================================================================
   // Load an LP or QP:
   //
